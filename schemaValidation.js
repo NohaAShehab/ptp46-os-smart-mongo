@@ -182,26 +182,3 @@ db.users.runCommand("collMod", {
         } // validator 
 })
 
-// 
-db.users.runCommand("collMod", {
-        validator: {
-            $jsonSchema: {
-                bsonType:"object",
-                additionalProperties: false,
-                required: ["firstName", "lastName"],
-                properties: {
-                    _id:{bsonType: 'number'},  // id must be string 
-                    firstName: {bsonType: "string"},
-                    lastName: {bsonType: "string"},
-                    age: {bsonType: 'number', minimum:10, maximum:60}, 
-                    gender: {
-                        enum : ["male", "female"]
-                    }
-                }
-            }
-
-
-        } // validator 
-})
-
-db.users.insertOne({age:10, firstName:"abbass", lastName:"ABC", _id:502, gender:"m"})

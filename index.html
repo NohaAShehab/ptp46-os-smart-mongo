@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB Complete Cheatsheet: Operators & Schema Validation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #13aa52 0%, #067033 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .mongo-icon {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        
+        .tabs-container {
+            background-color: white;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .tabs-header {
+            display: flex;
+            flex-wrap: wrap;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #555;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tab i {
+            margin-right: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .tab.active {
+            background-color: white;
+            color: #13aa52;
+        }
+        
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #13aa52;
+        }
+        
+        .tab:hover:not(.active) {
+            background-color: #f0f0f0;
+            color: #067033;
+        }
+        
+        .content-section {
+            display: none;
+            padding: 30px;
+        }
+        
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .section-title {
+            color: #13aa52;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title i {
+            margin-right: 10px;
+        }
+        
+        .section-subtitle {
+            color: #067033;
+            margin: 25px 0 15px;
+            font-size: 1.4rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .operator-grid, .validation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+        
+        .operator-card, .validation-card {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #13aa52;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            height: 100%;
+        }
+        
+        .operator-card:hover, .validation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .operator-card h3, .validation-card h3 {
+            color: #067033;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .operator-card h3 i, .validation-card h3 i {
+            margin-right: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .operator-card .syntax, .validation-card .syntax {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 12px;
+            border-radius: 5px;
+            margin: 12px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        
+        .operator-card .description, .validation-card .description {
+            color: #555;
+            margin-bottom: 15px;
+        }
+        
+        .operator-card .example, .validation-card .example {
+            background-color: #f0f7ff;
+            padding: 12px;
+            border-radius: 5px;
+            border-left: 3px solid #4dabf7;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+        }
+        
+        .note {
+            background-color: #fff8e1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 30px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .note h4 {
+            color: #e6a700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .note h4 i {
+            margin-right: 8px;
+        }
+        
+        .validation-levels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .level-card {
+            flex: 1;
+            min-width: 200px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border-top: 4px solid;
+        }
+        
+        .level-card.strict {
+            border-top-color: #dc3545;
+        }
+        
+        .level-card.moderate {
+            border-top-color: #ffc107;
+        }
+        
+        .level-card.off {
+            border-top-color: #6c757d;
+        }
+        
+        .level-card h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .level-card p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+        
+        .code-block {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+        
+        .json-key {
+            color: #9cdcfe;
+        }
+        
+        .json-value {
+            color: #ce9178;
+        }
+        
+        .json-string {
+            color: #ce9178;
+        }
+        
+        .json-number {
+            color: #b5cea8;
+        }
+        
+        .json-boolean {
+            color: #569cd6;
+        }
+        
+        .validation-example {
+            margin-top: 30px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .validation-example h4 {
+            color: #067033;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .operator-grid, .validation-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .section-title {
+                font-size: 1.5rem;
+            }
+            
+            .tabs-header {
+                flex-direction: column;
+            }
+            
+            .tab {
+                justify-content: center;
+                border-bottom: 1px solid #eee;
+            }
+            
+            .tab.active::after {
+                height: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="mongo-icon">
+                <i class="fas fa-database"></i>
+            </div>
+            <h1>MongoDB Complete Cheatsheet</h1>
+            <p>Query & Update Operators + Schema Validation - All in one reference</p>
+        </header>
+        
+        <div class="tabs-container">
+            <div class="tabs-header">
+                <button class="tab active" data-target="find-operators">
+                    <i class="fas fa-search"></i> Find Operators
+                </button>
+                <button class="tab" data-target="update-operators">
+                    <i class="fas fa-edit"></i> Update Operators
+                </button>
+                <button class="tab" data-target="array-operators">
+                    <i class="fas fa-list"></i> Array Operators
+                </button>
+                <button class="tab" data-target="schema-validation">
+                    <i class="fas fa-check-circle"></i> Schema Validation
+                </button>
+                <button class="tab" data-target="validation-examples">
+                    <i class="fas fa-code"></i> Validation Examples
+                </button>
+            </div>
+            
+            <!-- Find Operators Section -->
+            <section id="find-operators" class="content-section active">
+                <h2 class="section-title"><i class="fas fa-search"></i> Find / Query Operators</h2>
+                <p>Operators used to query documents in MongoDB collections.</p>
+                
+                <div class="operator-grid">
+                    <div class="operator-card">
+                        <h3><i class="fas fa-equals"></i> $eq</h3>
+                        <div class="description">Matches values that are equal to a specified value.</div>
+                        <div class="syntax">{ field: { $eq: value } }</div>
+                        <div class="example">db.users.find({ age: { $eq: 25 } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-not-equal"></i> $ne</h3>
+                        <div class="description">Matches values that are not equal to a specified value.</div>
+                        <div class="syntax">{ field: { $ne: value } }</div>
+                        <div class="example">db.users.find({ status: { $ne: "inactive" } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-greater-than"></i> $gt / $gte</h3>
+                        <div class="description">Matches values greater than (or equal to) a specified value.</div>
+                        <div class="syntax">{ field: { $gt: value } }
+{ field: { $gte: value } }</div>
+                        <div class="example">db.products.find({ price: { $gt: 100 } })
+db.products.find({ price: { $gte: 50 } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-less-than"></i> $lt / $lte</h3>
+                        <div class="description">Matches values less than (or equal to) a specified value.</div>
+                        <div class="syntax">{ field: { $lt: value } }
+{ field: { $lte: value } }</div>
+                        <div class="example">db.orders.find({ total: { $lt: 1000 } })
+db.orders.find({ total: { $lte: 500 } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-filter"></i> $in</h3>
+                        <div class="description">Matches any of the values specified in an array.</div>
+                        <div class="syntax">{ field: { $in: [value1, value2, ...] } }</div>
+                        <div class="example">db.users.find({ role: { $in: ["admin", "editor"] } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-ban"></i> $nin</h3>
+                        <div class="description">Matches none of the values specified in an array.</div>
+                        <div class="syntax">{ field: { $nin: [value1, value2, ...] } }</div>
+                        <div class="example">db.products.find({ category: { $nin: ["electronics", "furniture"] } })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-and"></i> $and</h3>
+                        <div class="description">Joins query clauses with a logical AND.</div>
+                        <div class="syntax">{ $and: [ { condition1 }, { condition2 }, ... ] }</div>
+                        <div class="example">db.users.find({ $and: [ 
+    { age: { $gt: 21 } }, 
+    { status: "active" } 
+] })</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-or"></i> $or</h3>
+                        <div class="description">Joins query clauses with a logical OR.</div>
+                        <div class="syntax">{ $or: [ { condition1 }, { condition2 }, ... ] }</div>
+                        <div class="example">db.products.find({ $or: [ 
+    { price: { $lt: 20 } }, 
+    { category: "sale" } 
+] })</div>
+                    </div>
+                </div>
+                
+                <div class="note">
+                    <h4><i class="fas fa-lightbulb"></i> Pro Tip</h4>
+                    <p>When using multiple conditions on the same field, MongoDB implicitly uses an $and operator. For example: <code>{ age: { $gt: 20, $lt: 30 } }</code> is equivalent to <code>{ $and: [ { age: { $gt: 20 } }, { age: { $lt: 30 } } ] }</code>.</p>
+                </div>
+            </section>
+            
+            <!-- Update Operators Section -->
+            <section id="update-operators" class="content-section">
+                <h2 class="section-title"><i class="fas fa-edit"></i> Update Operators</h2>
+                <p>Operators used to modify documents in MongoDB collections.</p>
+                
+                <div class="operator-grid">
+                    <div class="operator-card">
+                        <h3><i class="fas fa-pen"></i> $set</h3>
+                        <div class="description">Sets the value of a field in a document.</div>
+                        <div class="syntax">{ $set: { field1: value1, ... } }</div>
+                        <div class="example">db.users.updateOne(
+    { name: "John" }, 
+    { $set: { age: 30, status: "active" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-eraser"></i> $unset</h3>
+                        <div class="description">Removes the specified field from a document.</div>
+                        <div class="syntax">{ $unset: { field1: "", ... } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $unset: { tempField: "" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-plus"></i> $inc</h3>
+                        <div class="description">Increments the value of a field by a specified amount.</div>
+                        <div class="syntax">{ $inc: { field: amount } }</div>
+                        <div class="example">db.products.updateOne(
+    { _id: 5 }, 
+    { $inc: { quantity: -2 } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-times"></i> $mul</h3>
+                        <div class="description">Multiplies the value of a field by a specified number.</div>
+                        <div class="syntax">{ $mul: { field: number } }</div>
+                        <div class="example">db.products.updateOne(
+    { _id: 5 }, 
+    { $mul: { price: 1.1 } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-signature"></i> $rename</h3>
+                        <div class="description">Renames a field in a document.</div>
+                        <div class="syntax">{ $rename: { oldName: newName } }</div>
+                        <div class="example">db.users.updateMany(
+    {}, 
+    { $rename: { "fname": "firstName", "lname": "lastName" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-arrow-down"></i> $min</h3>
+                        <div class="description">Updates the field if the specified value is less than the current field value.</div>
+                        <div class="syntax">{ $min: { field: value } }</div>
+                        <div class="example">db.scores.updateOne(
+    { _id: 1 }, 
+    { $min: { highScore: 150 } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-arrow-up"></i> $max</h3>
+                        <div class="description">Updates the field if the specified value is greater than the current field value.</div>
+                        <div class="syntax">{ $max: { field: value } }</div>
+                        <div class="example">db.scores.updateOne(
+    { _id: 1 }, 
+    { $max: { highScore: 200 } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-calendar-day"></i> $currentDate</h3>
+                        <div class="description">Sets the value of a field to the current date.</div>
+                        <div class="syntax">{ $currentDate: { field: true } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $currentDate: { lastModified: true } }
+)</div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Array Operators Section -->
+            <section id="array-operators" class="content-section">
+                <h2 class="section-title"><i class="fas fa-list"></i> Array Operators</h2>
+                <p>Operators for querying and updating arrays in MongoDB documents.</p>
+                
+                <div class="operator-grid">
+                    <div class="operator-card">
+                        <h3><i class="fas fa-plus-circle"></i> $push</h3>
+                        <div class="description">Adds an item to an array.</div>
+                        <div class="syntax">{ $push: { field: value } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $push: { hobbies: "reading" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-plus-square"></i> $addToSet</h3>
+                        <div class="description">Adds an item to an array only if it doesn't already exist.</div>
+                        <div class="syntax">{ $addToSet: { field: value } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $addToSet: { tags: "vip" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-minus-circle"></i> $pop</h3>
+                        <div class="description">Removes the first or last element from an array.</div>
+                        <div class="syntax">{ $pop: { field: 1 } } // last element
+{ $pop: { field: -1 } } // first element</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $pop: { scores: 1 } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-trash"></i> $pull</h3>
+                        <div class="description">Removes all instances of a value from an array.</div>
+                        <div class="syntax">{ $pull: { field: value } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $pull: { tags: "obsolete" } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-trash-alt"></i> $pullAll</h3>
+                        <div class="description">Removes all matching values from an array.</div>
+                        <div class="syntax">{ $pullAll: { field: [value1, value2, ...] } }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $pullAll: { tags: ["temp", "test"] } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-layer-group"></i> $each</h3>
+                        <div class="description">Used with $push and $addToSet to add multiple items to an array.</div>
+                        <div class="syntax">{ $push: { 
+    field: { $each: [val1, val2, ...] } 
+} }</div>
+                        <div class="example">db.users.updateOne(
+    { _id: 1 }, 
+    { $push: { scores: { $each: [85, 90, 78] } } }
+)</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-search"></i> $elemMatch</h3>
+                        <div class="description">Matches documents that contain an array field with at least one element matching the query.</div>
+                        <div class="syntax">{ field: { $elemMatch: { query } } }</div>
+                        <div class="example">db.students.find({
+    grades: { 
+        $elemMatch: { 
+            grade: { $gte: 90 },
+            subject: "math"
+        } 
+    }
+})</div>
+                    </div>
+                    
+                    <div class="operator-card">
+                        <h3><i class="fas fa-ruler"></i> $size</h3>
+                        <div class="description">Matches arrays with the specified number of elements.</div>
+                        <div class="syntax">{ field: { $size: number } }</div>
+                        <div class="example">db.users.find({ hobbies: { $size: 3 } })</div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Schema Validation Section -->
+            <section id="schema-validation" class="content-section">
+                <h2 class="section-title"><i class="fas fa-check-circle"></i> Schema Validation</h2>
+                <p>MongoDB provides schema validation to enforce data structure and content rules on collections.</p>
+                
+                <h3 class="section-subtitle">Validation Levels</h3>
+                <div class="validation-levels">
+                    <div class="level-card strict">
+                        <h4>Strict (Default)</h4>
+                        <p>Validation rules apply to all inserts and updates. Invalid operations are rejected.</p>
+                    </div>
+                    
+                    <div class="level-card moderate">
+                        <h4>Moderate</h4>
+                        <p>Validation rules apply only to documents that already meet the validation criteria.</p>
+                    </div>
+                    
+                    <div class="level-card off">
+                        <h4>Off</h4>
+                        <p>No validation is performed (equivalent to not specifying validation rules).</p>
+                    </div>
+                </div>
+                
+                <h3 class="section-subtitle">Validation Actions</h3>
+                <div class="validation-levels">
+                    <div class="level-card strict" style="border-top-color: #dc3545;">
+                        <h4>Error (Default)</h4>
+                        <p>Reject insert or update if validation fails.</p>
+                    </div>
+                    
+                    <div class="level-card moderate" style="border-top-color: #6c757d;">
+                        <h4>Warn</h4>
+                        <p>Log validation failures but allow the operation to proceed.</p>
+                    </div>
+                </div>
+                
+                <h3 class="section-subtitle">Basic JSON Schema Validators</h3>
+                <div class="validation-grid">
+                    <div class="validation-card">
+                        <h3><i class="fas fa-font"></i> bsonType</h3>
+                        <div class="description">Specifies the expected data type for a field.</div>
+                        <div class="syntax">bsonType: "string" | "int" | "double" | 
+"bool" | "date" | "array" | "object"</div>
+                        <div class="example">bsonType: "string"
+bsonType: ["string", "null"]</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-check"></i> required</h3>
+                        <div class="description">Specifies which fields are mandatory.</div>
+                        <div class="syntax">required: ["field1", "field2", ...]</div>
+                        <div class="example">required: ["name", "email", "createdAt"]</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-project-diagram"></i> properties</h3>
+                        <div class="description">Defines validation rules for each field in an object.</div>
+                        <div class="syntax">properties: {
+    field1: { validationRules },
+    field2: { validationRules }
+}</div>
+                        <div class="example">properties: {
+    age: { bsonType: "int" },
+    name: { bsonType: "string" }
+}</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-layer-group"></i> additionalProperties</h3>
+                        <div class="description">Controls whether fields not defined in properties are allowed.</div>
+                        <div class="syntax">additionalProperties: true | false</div>
+                        <div class="example">additionalProperties: false</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-list-ol"></i> minItems / maxItems</h3>
+                        <div class="description">Specifies minimum and maximum number of items in an array.</div>
+                        <div class="syntax">minItems: number
+maxItems: number</div>
+                        <div class="example">minItems: 1
+maxItems: 10</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-ruler"></i> minLength / maxLength</h3>
+                        <div class="description">Specifies minimum and maximum length for string fields.</div>
+                        <div class="syntax">minLength: number
+maxLength: number</div>
+                        <div class="example">minLength: 2
+maxLength: 100</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-sort-numeric-up"></i> minimum / maximum</h3>
+                        <div class="description">Specifies minimum and maximum values for numeric fields.</div>
+                        <div class="syntax">minimum: number
+maximum: number</div>
+                        <div class="example">minimum: 0
+maximum: 150</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-list-alt"></i> enum</h3>
+                        <div class="description">Restricts field values to a specific set of options.</div>
+                        <div class="syntax">enum: ["value1", "value2", ...]</div>
+                        <div class="example">enum: ["active", "inactive", "pending"]</div>
+                    </div>
+                    
+                    <div class="validation-card">
+                        <h3><i class="fas fa-code"></i> pattern</h3>
+                        <div class="description">Validates string fields against a regular expression pattern.</div>
+                        <div class="syntax">pattern: "regularExpression"</div>
+                        <div class="example">pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"</div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Validation Examples Section -->
+            <section id="validation-examples" class="content-section">
+                <h2 class="section-title"><i class="fas fa-code"></i> Schema Validation Examples</h2>
+                <p>Practical examples of MongoDB schema validation in action.</p>
+                
+                <div class="validation-example">
+                    <h4>Example 1: Creating a Collection with Validation</h4>
+                    <div class="code-block">
+<span class="json-key">db</span>.createCollection(<span class="json-string">"users"</span>, {
+  <span class="json-key">validator</span>: {
+    <span class="json-key">$jsonSchema</span>: {
+      <span class="json-key">bsonType</span>: <span class="json-string">"object"</span>,
+      <span class="json-key">required</span>: [<span class="json-string">"name"</span>, <span class="json-string">"email"</span>, <span class="json-string">"createdAt"</span>],
+      <span class="json-key">properties</span>: {
+        <span class="json-key">name</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+          <span class="json-key">description</span>: <span class="json-string">"must be a string and is required"</span>
+        },
+        <span class="json-key">email</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+          <span class="json-key">pattern</span>: <span class="json-string">"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"</span>,
+          <span class="json-key">description</span>: <span class="json-string">"must be a valid email and is required"</span>
+        },
+        <span class="json-key">age</span>: {
+          <span class="json-key">bsonType</span>: [<span class="json-string">"int"</span>, <span class="json-string">"null"</span>],
+          <span class="json-key">minimum</span>: <span class="json-number">0</span>,
+          <span class="json-key">maximum</span>: <span class="json-number">150</span>,
+          <span class="json-key">description</span>: <span class="json-string">"must be an integer between 0 and 150 or null"</span>
+        },
+        <span class="json-key">status</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+          <span class="json-key">enum</span>: [<span class="json-string">"active"</span>, <span class="json-string">"inactive"</span>, <span class="json-string">"pending"</span>],
+          <span class="json-key">description</span>: <span class="json-string">"can only be one of the enum values"</span>
+        },
+        <span class="json-key">createdAt</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"date"</span>,
+          <span class="json-key">description</span>: <span class="json-string">"must be a date and is required"</span>
+        },
+        <span class="json-key">tags</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"array"</span>,
+          <span class="json-key">minItems</span>: <span class="json-number">0</span>,
+          <span class="json-key">maxItems</span>: <span class="json-number">10</span>,
+          <span class="json-key">items</span>: {
+            <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+            <span class="json-key">minLength</span>: <span class="json-number">2</span>,
+            <span class="json-key">maxLength</span>: <span class="json-number">20</span>
+          }
+        }
+      },
+      <span class="json-key">additionalProperties</span>: <span class="json-boolean">false</span>
+    }
+  },
+  <span class="json-key">validationLevel</span>: <span class="json-string">"strict"</span>,
+  <span class="json-key">validationAction</span>: <span class="json-string">"error"</span>
+})</div>
+                </div>
+                
+                <div class="validation-example">
+                    <h4>Example 2: Adding Validation to an Existing Collection</h4>
+                    <div class="code-block">
+<span class="json-key">db</span>.runCommand({
+  <span class="json-key">collMod</span>: <span class="json-string">"products"</span>,
+  <span class="json-key">validator</span>: {
+    <span class="json-key">$jsonSchema</span>: {
+      <span class="json-key">bsonType</span>: <span class="json-string">"object"</span>,
+      <span class="json-key">required</span>: [<span class="json-string">"name"</span>, <span class="json-string">"price"</span>, <span class="json-string">"category"</span>],
+      <span class="json-key">properties</span>: {
+        <span class="json-key">name</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+          <span class="json-key">minLength</span>: <span class="json-number">3</span>,
+          <span class="json-key">maxLength</span>: <span class="json-number">100</span>
+        },
+        <span class="json-key">price</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"double"</span>,
+          <span class="json-key">minimum</span>: <span class="json-number">0</span>,
+          <span class="json-key">exclusiveMinimum</span>: <span class="json-boolean">true</span>
+        },
+        <span class="json-key">category</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"string"</span>,
+          <span class="json-key">enum</span>: [<span class="json-string">"electronics"</span>, <span class="json-string">"clothing"</span>, <span class="json-string">"books"</span>, <span class="json-string">"home"</span>]
+        },
+        <span class="json-key">inStock</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"bool"</span>
+        },
+        <span class="json-key">quantity</span>: {
+          <span class="json-key">bsonType</span>: <span class="json-string">"int"</span>,
+          <span class="json-key">minimum</span>: <span class="json-number">0</span>
+        }
+      }
+    }
+  },
+  <span class="json-key">validationLevel</span>: <span class="json-string">"moderate"</span>
+})</div>
+                </div>
+                
+                <div class="validation-example">
+                    <h4>Example 3: Complex Validation with Logical Operators</h4>
+                    <div class="code-block">
+<span class="json-key">db</span>.createCollection(<span class="json-string">"orders"</span>, {
+  <span class="json-key">validator</span>: {
+    <span class="json-key">$or</span>: [
+      {
+        <span class="json-key">status</span>: <span class="json-string">"pending"</span>,
+        <span class="json-key">$and</span>: [
+          { <span class="json-key">total</span>: { <span class="json-key">$gte</span>: <span class="json-number">0</span> } },
+          { <span class="json-key">items</span>: { <span class="json-key">$exists</span>: <span class="json-boolean">true</span> } }
+        ]
+      },
+      {
+        <span class="json-key">status</span>: <span class="json-string">"completed"</span>,
+        <span class="json-key">$and</span>: [
+          { <span class="json-key">total</span>: { <span class="json-key">$gt</span>: <span class="json-number">0</span> } },
+          { <span class="json-key">paymentDate</span>: { <span class="json-key">$exists</span>: <span class="json-boolean">true</span> } },
+          { <span class="json-key">shipped</span>: <span class="json-boolean">true</span> }
+        ]
+      },
+      {
+        <span class="json-key">status</span>: <span class="json-string">"cancelled"</span>,
+        <span class="json-key">cancellationReason</span>: { <span class="json-key">$exists</span>: <span class="json-boolean">true</span> }
+      }
+    ]
+  }
+})</div>
+                </div>
+                
+                <div class="note">
+                    <h4><i class="fas fa-lightbulb"></i> Validation Tips</h4>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>Use <code>validationLevel: "moderate"</code> when adding validation to existing collections with inconsistent data</li>
+                        <li>Set <code>validationAction: "warn"</code> during development to log validation failures without blocking operations</li>
+                        <li>Use <code>bsonType: ["string", "null"]</code> to allow optional fields that can be either string or null</li>
+                        <li>Consider using <code>additionalProperties: false</code> to prevent unexpected fields in documents</li>
+                        <li>Test validation rules with sample data before deploying to production</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>MongoDB Complete Cheatsheet | Query Operators, Update Operators & Schema Validation | MongoDB is a registered trademark of MongoDB, Inc.</p>
+            <p style="margin-top: 10px;">Always refer to the official <a href="https://docs.mongodb.com/" target="_blank" style="color: #13aa52; font-weight: 600;">MongoDB documentation</a> for the most up-to-date information.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.tab');
+            const sections = document.querySelectorAll('.content-section');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-target');
+                    
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show target section
+                    sections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === targetId) {
+                            section.classList.add('active');
+                        }
+                    });
+                    
+                    // Smooth scroll to top of section
+                    document.querySelector('.tabs-container').scrollIntoView({ 
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                });
+            });
+            
+            // Add syntax highlighting for JSON examples
+            function highlightJson() {
+                const codeBlocks = document.querySelectorAll('.code-block');
+                codeBlocks.forEach(block => {
+                    const text = block.textContent;
+                    // Simple JSON highlighting (for demo purposes)
+                    // In a real implementation, you might want to use a proper syntax highlighter
+                    block.innerHTML = text
+                        .replace(/(".*?")(\s*):/g, '<span class="json-key">$1</span>$2:')
+                        .replace(/:\s*(".*?")/g, ': <span class="json-string">$1</span>')
+                        .replace(/:\s*(\d+)/g, ': <span class="json-number">$1</span>')
+                        .replace(/:\s*(true|false)/g, ': <span class="json-boolean">$1</span>');
+                });
+            }
+            
+            highlightJson();
+        });
+    </script>
+</body>
+</html>
